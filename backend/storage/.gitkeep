@@ -1,0 +1,2 @@
+# Keeps the runtime storage directory in version control.
+# Contents (uploads, processed tiles, results, reports, SQLite DB) are ignored.

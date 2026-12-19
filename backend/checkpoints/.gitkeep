@@ -1,0 +1,2 @@
+# Keeps the checkpoints directory in version control.
+# Model weights (*.pt, *.meta.json, HF caches) are ignored.

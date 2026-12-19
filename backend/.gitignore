@@ -1,0 +1,46 @@
+# ---------------------------------------------------------------------------
+# SatQuery AI backend
+# ---------------------------------------------------------------------------
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+backend-venv/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Test / coverage artefacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime storage (keep the directory, ignore its contents)
+storage/*
+!storage/.gitkeep
+checkpoints/*
+!checkpoints/.gitkeep
+datasets/*
+!datasets/.gitkeep
+
+# Logs
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

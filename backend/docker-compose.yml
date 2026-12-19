@@ -1,0 +1,94 @@
+# ---------------------------------------------------------------------------
+# SatQuery AI — full local stack
+# ---------------------------------------------------------------------------
+#   docker compose up --build
+#
+# Services:
+#   db      PostgreSQL + PostGIS (production-shaped datastore)
+#   redis   Celery broker / result backend
+#   api     FastAPI application (uvicorn)
+#   worker  Celery worker for background agentic jobs
+#
+# The API also runs without Redis (in-process fallback) and without Postgres
+# (SQLite), but this compose file wires the production-shaped stack.
+# ---------------------------------------------------------------------------
+name: satquery
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: satquery
+      POSTGRES_PASSWORD: satquery
+      POSTGRES_DB: satquery
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U satquery -d satquery"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      DEBUG: "false"
+      DATABASE_URL: postgresql+psycopg2://satquery:satquery@db:5432/satquery
+      REDIS_URL: redis://redis:6379/0
+      MODEL_DEVICE: cpu
+      ALLOW_MODEL_DOWNLOAD: "false"
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./storage:/app/storage
+      - ./checkpoints:/app/checkpoints
+      - ./datasets:/app/datasets
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  worker:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      DEBUG: "false"
+      DATABASE_URL: postgresql+psycopg2://satquery:satquery@db:5432/satquery
+      REDIS_URL: redis://redis:6379/0
+      MODEL_DEVICE: cpu
+      ALLOW_MODEL_DOWNLOAD: "false"
+    volumes:
+      - ./storage:/app/storage
+      - ./checkpoints:/app/checkpoints
+      - ./datasets:/app/datasets
+    command:
+      ["celery", "-A", "app.workers.celery_app.celery_app", "worker",
+       "--loglevel=info", "--concurrency=2"]
+
+volumes:
+  pgdata:
+  redisdata:

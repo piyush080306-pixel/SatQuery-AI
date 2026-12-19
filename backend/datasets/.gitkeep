@@ -1,0 +1,2 @@
+# Keeps the datasets directory in version control.
+# Dataset images and manifests are ignored; use scripts/prepare_datasets.py.
